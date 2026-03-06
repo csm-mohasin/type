@@ -1,398 +1,867 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>TypingFlow | Pro Typing Practice</title>
-    <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#00ff87" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="apple-touch-icon" href="https://picsum.photos/seed/typingflow/192/192" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              mono: ['"JetBrains Mono"', 'monospace'],
-              display: ['"Space Grotesk"', 'sans-serif'],
-            }
-          }
-        }
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TypingFlow</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00ff87">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root {
+  --accent: #00ff87;
+  --accent-dim: rgba(0,255,135,0.15);
+  --accent-glow: rgba(0,255,135,0.35);
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #1a1a24;
+  --border: rgba(255,255,255,0.08);
+  --text: #e5e5e5;
+  --text2: #888;
+  --text3: #444;
+  --font-mono: 'Courier New', Courier, monospace;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow-x:hidden;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-ui);font-size:14px;}
+::selection{background:var(--accent-dim);}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:4px;}
+
+/* ── OFFLINE BANNER ── */
+#offline-banner{display:none;position:fixed;top:0;left:0;right:0;z-index:999;background:#f59e0b;color:#000;text-align:center;font-size:12px;font-weight:700;padding:6px;}
+
+/* ── APP SHELL ── */
+#app{max-width:860px;margin:0 auto;padding:0 16px;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ── HEADER ── */
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 0;flex-shrink:0;}
+.logo{display:flex;align-items:center;gap:8px;font-size:18px;font-weight:800;letter-spacing:-0.5px;}
+.logo-icon{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#00c6ff);display:flex;align-items:center;justify-content:center;font-size:14px;}
+.logo span{color:var(--accent);}
+.header-right{display:flex;align-items:center;gap:6px;}
+.user-stats{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;margin-right:4px;}
+.stat-streak{color:#fbbf24;}
+.stat-level{color:var(--accent);}
+.stat-daily{color:#60a5fa;}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--text2);padding:7px;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:background 0.15s,color 0.15s;}
+.icon-btn:hover{background:rgba(255,255,255,0.06);color:var(--text);}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ── CONFIG BAR ── */
+#config-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px 0 12px;flex-shrink:0;}
+.btn-group{display:flex;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap;}
+.mode-btn,.time-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:13px;font-weight:600;padding:6px 12px;border-radius:9px;transition:all 0.15s;font-family:var(--font-ui);}
+.mode-btn:hover,.time-btn:hover{color:var(--text2);}
+.mode-btn.active,.time-btn.active{background:var(--accent-dim);color:var(--accent);}
+
+/* ── LIVE STATS ── */
+#live-stats{display:flex;justify-content:center;gap:28px;padding:8px 0 12px;opacity:0;transition:opacity 0.3s;flex-shrink:0;}
+.live-stat{text-align:center;}
+.live-stat-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:2px;}
+.live-stat-value{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;}
+#live-wpm{color:var(--accent);}
+#live-raw{color:var(--text2);}
+#live-accuracy{color:var(--text);}
+#live-errors{color:#f87171;}
+.timer-wrap{position:relative;width:44px;height:44px;margin:0 auto;}
+.timer-wrap svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);}
+#timer-circle{transition:stroke-dashoffset 1s linear;}
+#live-timer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;}
+
+/* ── TYPING AREA ── */
+#typing-wrap{position:relative;width:100%;flex-shrink:0;}
+#typing-container{
+  font-family:var(--font-mono);
+  font-size:21px;
+  line-height:1.9;
+  color:var(--text3);
+  word-spacing:3px;
+  height:152px;
+  overflow:hidden;
+  cursor:text;
+  position:relative;
+}
+.char-pending{color:var(--text3);}
+.char-correct{color:var(--text);}
+.char-wrong{color:#f87171;text-decoration:underline;text-decoration-color:#f87171;}
+@keyframes blink{0%,100%{border-color:var(--accent);}50%{border-color:transparent;}}
+.caret-char{border-left:2px solid var(--accent);animation:blink 1s ease-in-out infinite;margin-left:-1px;}
+
+/* Focus overlay */
+#focus-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:rgba(10,10,15,0.75);backdrop-filter:blur(4px);border-radius:10px;opacity:0;pointer-events:none;transition:opacity 0.2s;z-index:5;}
+#focus-overlay.show{opacity:1;pointer-events:all;}
+#focus-overlay span{font-size:13px;color:var(--text2);}
+.focus-icon{font-size:22px;}
+
+/* ── PROGRESS BAR ── */
+#progress-bar-wrap{width:100%;height:3px;background:rgba(255,255,255,0.05);border-radius:99px;overflow:hidden;margin:10px 0;flex-shrink:0;}
+#progress-bar{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--accent),#00c6ff);box-shadow:0 0 8px var(--accent-glow);transition:width 0.1s;}
+
+/* ── SHORTCUTS ── */
+#shortcuts{display:flex;gap:16px;justify-content:center;flex-shrink:0;padding:4px 0 8px;}
+.shortcut{font-size:11px;color:var(--text3);}
+kbd{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:10px;color:var(--text2);font-family:var(--font-mono);}
+
+/* ── VISUAL KEYBOARD ── */
+#visual-keyboard{display:flex;flex-direction:column;gap:5px;align-items:center;padding:12px;background:var(--bg2);border:1px solid var(--border);border-radius:14px;margin:4px 0;flex-shrink:0;}
+.kb-row{display:flex;gap:4px;justify-content:center;}
+.key{height:34px;min-width:30px;padding:0 7px;border-radius:7px;background:var(--bg3);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--text3);transition:all 0.08s;user-select:none;font-family:var(--font-mono);}
+.key.key-space{min-width:130px;}
+.key.key-back{min-width:60px;font-size:10px;}
+.key.active{background:var(--accent-dim)!important;color:var(--accent)!important;border-color:var(--accent)!important;transform:scale(0.92);box-shadow:0 0 10px var(--accent-glow);}
+
+/* ── FOOTER ── */
+footer{text-align:center;font-size:11px;color:var(--text3);border-top:1px solid var(--border);padding:10px 0;margin-top:auto;flex-shrink:0;}
+footer span{color:var(--accent);}
+
+/* ── MODALS ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity 0.3s;}
+.modal-overlay.show{opacity:1;}
+.modal-overlay.hidden{display:none;}
+.modal-box{background:var(--bg2);border:1px solid var(--border);border-radius:20px;width:100%;max-width:600px;box-shadow:0 24px 60px rgba(0,0,0,0.6);overflow:hidden;max-height:90vh;display:flex;flex-direction:column;}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.modal-header h2{font-size:18px;font-weight:800;}
+.modal-body{overflow-y:auto;flex:1;}
+.modal-footer{padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:10px;flex-shrink:0;}
+
+/* Results modal */
+.result-top{padding:20px;}
+.result-meta{display:flex;justify-content:space-between;align-items:start;margin-bottom:16px;}
+.result-date{font-size:12px;color:var(--text2);}
+.result-actions{display:flex;gap:6px;}
+.result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px;}
+.result-stat-label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text2);margin-bottom:3px;}
+.result-stat-value{font-size:36px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1;}
+.result-secondary{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--text2);}
+.result-secondary b{color:var(--text);}
+.result-section{padding:16px 20px;border-top:1px solid var(--border);}
+.result-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:10px;font-weight:700;}
+.lb-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg3);border-radius:10px;margin-bottom:6px;}
+.lb-rank{font-size:11px;color:var(--text3);width:20px;}
+.lb-wpm{font-size:18px;font-weight:800;color:var(--accent);}
+.lb-meta{font-size:11px;color:var(--text2);}
+
+/* Chart */
+#wpm-chart-container{width:100%;height:110px;}
+#wpm-chart{width:100%;height:100%;}
+
+/* Btn styles */
+.btn-primary{flex:1;padding:12px;background:var(--accent);color:#000;font-weight:800;font-size:15px;border:none;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background 0.15s;font-family:var(--font-ui);}
+.btn-primary:hover{background:#00e07a;}
+.btn-secondary{padding:12px 20px;background:var(--bg3);color:var(--text2);font-weight:700;font-size:14px;border:1px solid var(--border);border-radius:12px;cursor:pointer;transition:background 0.15s;font-family:var(--font-ui);}
+.btn-secondary:hover{background:rgba(255,255,255,0.07);}
+
+/* Settings drawer */
+#settings-drawer{position:fixed;inset-y:0;right:0;width:min(320px,100vw);background:var(--bg2);border-left:1px solid var(--border);z-index:60;transform:translateX(100%);transition:transform 0.3s;display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(0,0,0,0.4);}
+#settings-drawer.open{transform:translateX(0);}
+.drawer-header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--border);}
+.drawer-header h2{font-size:16px;font-weight:800;}
+.drawer-body{flex:1;overflow-y:auto;padding:20px;}
+.setting-section{margin-bottom:24px;}
+.setting-section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);font-weight:700;margin-bottom:12px;}
+.setting-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.setting-label{font-size:14px;color:var(--text);}
+/* Toggle */
+.toggle{position:relative;display:inline-block;width:42px;height:23px;cursor:pointer;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--bg3);border-radius:99px;transition:0.25s;}
+.toggle-slider::before{content:'';position:absolute;width:17px;height:17px;left:3px;bottom:3px;background:#777;border-radius:50%;transition:0.25s;}
+.toggle input:checked+.toggle-slider{background:var(--accent-dim);}
+.toggle input:checked+.toggle-slider::before{transform:translateX(19px);background:var(--accent);}
+/* Range */
+.range-wrap{margin-bottom:12px;}
+.range-label{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px;}
+input[type=range]{width:100%;height:4px;background:var(--bg3);border-radius:99px;outline:none;cursor:pointer;-webkit-appearance:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent-glow);}
+/* Select */
+select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-size:13px;outline:none;}
+/* Textarea */
+textarea{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--text);font-size:13px;resize:none;outline:none;font-family:var(--font-ui);}
+textarea:focus{border-color:var(--accent-dim);}
+/* Theme grid */
+.theme-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+.theme-btn{height:28px;border-radius:7px;border:2px solid transparent;cursor:pointer;transition:all 0.15s;}
+.theme-btn.active-theme{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,0.2);}
+/* Danger btn */
+.btn-danger{width:100%;padding:10px;background:rgba(239,68,68,0.1);color:#f87171;border:1px solid rgba(239,68,68,0.2);border-radius:10px;cursor:pointer;font-size:13px;font-weight:700;font-family:var(--font-ui);}
+.btn-danger:hover{background:rgba(239,68,68,0.2);}
+.btn-apply{width:100%;padding:10px;background:var(--accent-dim);color:var(--accent);border:1px solid rgba(0,255,135,0.2);border-radius:10px;cursor:pointer;font-size:13px;font-weight:700;margin-top:6px;font-family:var(--font-ui);}
+.btn-apply:hover{background:rgba(0,255,135,0.2);}
+
+/* History items */
+.hist-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg3);border-radius:10px;margin-bottom:6px;}
+.hist-wpm{font-size:16px;font-weight:800;color:var(--accent);}
+.hist-meta{font-size:11px;color:var(--text2);}
+.hist-date{font-size:11px;color:var(--text3);}
+
+/* ── PB ANIMATION ── */
+@keyframes pb-glow{0%,100%{box-shadow:0 0 0 0 var(--accent-glow);}50%{box-shadow:0 0 20px 4px var(--accent-glow);}}
+.new-pb{animation:pb-glow 0.8s ease 4;}
+
+/* ── RESPONSIVE ── */
+@media(max-width:500px){
+  .result-grid{grid-template-columns:repeat(2,1fr);}
+  .user-stats{gap:8px;}
+  #live-stats{gap:16px;}
+  .live-stat-value{font-size:22px;}
+  #typing-container{font-size:18px;}
+}
+</style>
+</head>
+<body>
+
+<div id="offline-banner">⚠️ Offline — using cached version</div>
+
+<div id="app">
+
+  <!-- HEADER -->
+  <header id="main-header">
+    <div class="logo">
+      <div class="logo-icon">⌨️</div>
+      Typing<span>Flow</span>
+    </div>
+    <div class="header-right">
+      <div class="user-stats">
+        <span class="stat-streak">⚡<span id="streak-count">0</span></span>
+        <span class="stat-level">🏆<span id="user-level">Lvl 1</span></span>
+        <span class="stat-daily">🎯<span id="daily-goal">0/5</span></span>
+      </div>
+      <button class="icon-btn" id="history-btn" title="History">
+        <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </button>
+      <button class="icon-btn" id="settings-btn" title="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONFIG BAR -->
+  <div id="config-bar">
+    <div class="btn-group">
+      <button class="mode-btn active" data-mode="words">words</button>
+      <button class="mode-btn" data-mode="sentences">sentences</button>
+      <button class="mode-btn" data-mode="paragraphs">paragraphs</button>
+      <button class="mode-btn" data-mode="numbers">numbers</button>
+      <button class="mode-btn" data-mode="punctuation">punct.</button>
+    </div>
+    <div class="btn-group">
+      <button class="time-btn" data-time="15">15s</button>
+      <button class="time-btn active" data-time="30">30s</button>
+      <button class="time-btn" data-time="60">60s</button>
+      <button class="time-btn" data-time="120">120s</button>
+      <button class="time-btn" data-time="custom">∞</button>
+    </div>
+  </div>
+
+  <!-- LIVE STATS -->
+  <div id="live-stats">
+    <div class="live-stat"><div class="live-stat-label">WPM</div><div class="live-stat-value" id="live-wpm">0</div></div>
+    <div class="live-stat"><div class="live-stat-label">RAW</div><div class="live-stat-value" id="live-raw" style="color:var(--text2)">0</div></div>
+    <div class="live-stat">
+      <div class="live-stat-label">TIME</div>
+      <div class="timer-wrap">
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" stroke="#1e1e28" stroke-width="3" fill="none"/><circle id="timer-circle" cx="24" cy="24" r="20" stroke="var(--accent)" stroke-width="3" fill="none" stroke-dasharray="125.6" stroke-dashoffset="0"/></svg>
+        <div id="live-timer">30</div>
+      </div>
+    </div>
+    <div class="live-stat"><div class="live-stat-label">ACC</div><div class="live-stat-value" id="live-accuracy">100%</div></div>
+    <div class="live-stat"><div class="live-stat-label">ERR</div><div class="live-stat-value" id="live-errors" style="color:#f87171">0</div></div>
+  </div>
+
+  <!-- TYPING AREA -->
+  <div id="typing-wrap">
+    <div id="typing-container" tabindex="0"></div>
+    <div id="focus-overlay">
+      <div class="focus-icon">👆</div>
+      <span>Tap to focus</span>
+    </div>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+
+  <!-- SHORTCUTS -->
+  <div id="shortcuts">
+    <span class="shortcut"><kbd>Esc</kbd> restart</span>
+    <span class="shortcut"><kbd>Ctrl+Backspace</kbd> undo word</span>
+  </div>
+
+  <!-- VISUAL KEYBOARD -->
+  <div id="visual-keyboard"></div>
+
+  <footer id="main-footer">
+    TypingFlow &nbsp;·&nbsp; <span id="pb-footer">PB: 0 WPM</span>
+  </footer>
+</div>
+
+<!-- ═══ RESULTS MODAL ═══ -->
+<div class="modal-overlay hidden" id="results-modal">
+  <div class="modal-box">
+    <div class="modal-body">
+      <div class="result-top">
+        <div class="result-meta">
+          <div>
+            <div style="font-size:20px;font-weight:900;margin-bottom:3px;">Test Complete</div>
+            <div class="result-date" id="result-date"></div>
+          </div>
+          <div class="result-actions">
+            <button class="icon-btn" id="share-btn" title="Copy result">
+              <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="result-grid">
+          <div><div class="result-stat-label">WPM</div><div class="result-stat-value" id="result-wpm" style="color:var(--accent)">0</div></div>
+          <div><div class="result-stat-label">RAW</div><div class="result-stat-value" id="result-raw" style="color:var(--text2)">0</div></div>
+          <div><div class="result-stat-label">ACC</div><div class="result-stat-value" id="result-accuracy">0%</div></div>
+          <div><div class="result-stat-label">ERR</div><div class="result-stat-value" id="result-errors" style="color:#f87171">0</div></div>
+        </div>
+        <div class="result-secondary">
+          <span>CPM: <b id="result-cpm">0</b></span>
+          <span>Chars: <b id="result-chars">0</b></span>
+          <span>Time: <b id="result-time">0s</b></span>
+          <span>XP: <b id="result-xp" style="color:#fbbf24">+0</b></span>
+          <span>PB: <b id="result-pb" style="color:var(--accent)">0 WPM</b></span>
+        </div>
+      </div>
+      <div class="result-section">
+        <div class="result-section-title">WPM over time</div>
+        <div id="wpm-chart-container"><svg id="wpm-chart"></svg></div>
+      </div>
+      <div class="result-section">
+        <div class="result-section-title">Personal Best — Top 5</div>
+        <div id="leaderboard"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-primary" id="restart-btn">🔄 Try Again</button>
+      <button class="btn-secondary" id="close-results-btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HISTORY MODAL ═══ -->
+<div class="modal-overlay hidden" id="history-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Session History</h2>
+      <button class="icon-btn" id="close-history-btn">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" style="padding:16px;"><div id="history-list"></div></div>
+    <div class="modal-footer" style="justify-content:flex-end;">
+      <button class="btn-danger" id="clear-history-btn" style="width:auto;padding:8px 16px;">Clear History</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SETTINGS DRAWER ═══ -->
+<div id="settings-drawer">
+  <div class="drawer-header">
+    <h2>Settings</h2>
+    <button class="icon-btn" id="close-settings-btn">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body">
+    <div class="setting-section">
+      <div class="setting-section-title">Sound</div>
+      <div class="setting-row"><span class="setting-label">Typing Sounds</span><label class="toggle"><input type="checkbox" id="sound-toggle" checked><span class="toggle-slider"></span></label></div>
+      <div class="range-wrap"><div class="range-label"><span>Volume</span><span id="volume-value">50%</span></div><input type="range" id="volume-slider" min="0" max="100" value="50"></div>
+      <div class="range-wrap"><div class="range-label"><span>Sound Theme</span></div><select id="sound-theme"><option value="mechanical">Mechanical</option><option value="soft">Soft</option><option value="typewriter">Typewriter</option><option value="beep">Beep</option></select></div>
+    </div>
+    <div class="setting-section">
+      <div class="setting-section-title">Appearance</div>
+      <div class="range-wrap"><div class="range-label"><span>Color Theme</span></div>
+        <div class="theme-grid">
+          <button class="theme-btn active-theme" data-theme="green" style="background:#00ff87"></button>
+          <button class="theme-btn" data-theme="blue" style="background:#00c6ff"></button>
+          <button class="theme-btn" data-theme="purple" style="background:#a855f7"></button>
+          <button class="theme-btn" data-theme="orange" style="background:#f97316"></button>
+          <button class="theme-btn" data-theme="pink" style="background:#ec4899"></button>
+          <button class="theme-btn" data-theme="yellow" style="background:#eab308"></button>
+          <button class="theme-btn" data-theme="red" style="background:#ef4444"></button>
+          <button class="theme-btn" data-theme="white" style="background:#f5f5f5"></button>
+        </div>
+      </div>
+      <div class="range-wrap"><div class="range-label"><span>Font Size</span><span id="font-size-value">21px</span></div><input type="range" id="font-size-slider" min="14" max="36" value="21"></div>
+    </div>
+    <div class="setting-section">
+      <div class="setting-section-title">Behavior</div>
+      <div class="setting-row"><span class="setting-label">Stop on Error</span><label class="toggle"><input type="checkbox" id="stop-on-error-toggle"><span class="toggle-slider"></span></label></div>
+      <div class="setting-row"><span class="setting-label">Blind Mode</span><label class="toggle"><input type="checkbox" id="blind-mode-toggle"><span class="toggle-slider"></span></label></div>
+      <div class="setting-row"><span class="setting-label">Zen Mode</span><label class="toggle"><input type="checkbox" id="zen-mode-toggle"><span class="toggle-slider"></span></label></div>
+      <div class="setting-row"><span class="setting-label">Show Keyboard</span><label class="toggle"><input type="checkbox" id="show-keyboard-toggle" checked><span class="toggle-slider"></span></label></div>
+    </div>
+    <div class="setting-section">
+      <div class="setting-section-title">Custom Text</div>
+      <textarea id="custom-text-input" rows="4" placeholder="Paste your own text here..."></textarea>
+      <button class="btn-apply" id="apply-custom-text">Apply Custom Text</button>
+    </div>
+    <div class="setting-section">
+      <div class="setting-section-title">Data</div>
+      <button class="btn-danger" id="reset-stats-btn">Reset All Stats</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// WORD LISTS
+// ═══════════════════════════════════════
+const WORDS_LIST = ["the","be","to","of","and","a","in","that","have","it","for","not","on","with","he","as","you","do","at","this","but","his","by","from","they","we","say","her","she","or","an","will","my","one","all","would","there","their","what","so","up","out","if","about","who","get","which","go","me","when","make","can","like","time","no","just","him","know","take","people","into","year","your","good","some","could","them","see","other","than","then","now","look","only","come","its","over","think","also","back","after","use","two","how","our","work","first","well","way","even","new","want","because","any","these","give","day","most","us","system","program","computer","data","function","class","object","method","variable","array","string","number","boolean","return","import","export","interface","component","render","state","props","async","await","promise","error","debug","deploy","server","client","request","response","database","query","index","value","result","output","input","process","memory","access","update","delete","create","read","write","file","path","name","type","key","list","item","user","view","page","route","style","code","build","test","version","feature","review","change","fix","push","pull","merge","branch","commit","release","module"];
+const SENTENCES_LIST = ["The quick brown fox jumps over the lazy dog.","Success is not final, failure is not fatal: it is the courage to continue that counts.","The only way to do great work is to love what you do.","In the middle of every difficulty lies opportunity.","Everything you've ever wanted is on the other side of fear.","Your time is limited, so don't waste it living someone else's life.","The future belongs to those who believe in the beauty of their dreams.","Life is what happens when you're busy making other plans.","Believe you can and you're halfway there.","It does not matter how slowly you go as long as you do not stop.","Act as if what you do makes a difference. It does.","The secret of getting ahead is getting started.","Don't watch the clock; do what it does. Keep going.","Whether you think you can or you think you can't, you're right.","You become what you believe. You are where you are today because of what you believed."];
+const PARAGRAPH_LIST = ["The art of typing is not merely about speed, but about accuracy and rhythm. As your fingers dance across the keyboard, each keystroke becomes a note in a symphony of words. Practice builds muscle memory, and muscle memory builds speed. The journey from a slow typist to a fluent touch typist is one of patience and persistence.","Programming is the process of creating a set of instructions that tell a computer how to perform a task. Some of the most popular programming languages include Python, JavaScript, Java, and C++. Each language has its own syntax and semantics that must be mastered through consistent practice.","The internet has revolutionized the way we communicate, work, and access information. What once took days or weeks can now be accomplished in seconds. The global network connects billions of devices and people, creating an unprecedented exchange of ideas across every corner of the world.","Keyboards come in many varieties, from the standard membrane keyboards found in offices to the mechanical keyboards beloved by enthusiasts. The feel of each keypress, known as tactile feedback, can dramatically affect typing comfort and accuracy over long sessions."];
+const PUNCTUATION_WORDS = ["hello,","world!","it's","don't","can't","won't","I've","you're","they're","we're","isn't","wasn't","shouldn't","couldn't","wouldn't","didn't","doesn't","let's","that's","there's","here's","what's","quick,","fast!","stop.","go!","yes,","no.","maybe?","always;","never:","often,","rarely."];
+
+// ═══════════════════════════════════════
+// THEMES
+// ═══════════════════════════════════════
+const THEMES = {
+  green:  ['#00ff87','rgba(0,255,135,0.15)','rgba(0,255,135,0.35)'],
+  blue:   ['#00c6ff','rgba(0,198,255,0.15)','rgba(0,198,255,0.35)'],
+  purple: ['#a855f7','rgba(168,85,247,0.15)','rgba(168,85,247,0.35)'],
+  orange: ['#f97316','rgba(249,115,22,0.15)','rgba(249,115,22,0.35)'],
+  pink:   ['#ec4899','rgba(236,72,153,0.15)','rgba(236,72,153,0.35)'],
+  yellow: ['#eab308','rgba(234,179,8,0.15)','rgba(234,179,8,0.35)'],
+  red:    ['#ef4444','rgba(239,68,68,0.15)','rgba(239,68,68,0.35)'],
+  white:  ['#f5f5f5','rgba(245,245,245,0.1)','rgba(245,245,245,0.25)'],
+};
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES.green;
+  const r = document.documentElement.style;
+  r.setProperty('--accent', t[0]);
+  r.setProperty('--accent-dim', t[1]);
+  r.setProperty('--accent-glow', t[2]);
+  localStorage.setItem('tf_theme', name);
+}
+
+// ═══════════════════════════════════════
+// SOUND MANAGER
+// ═══════════════════════════════════════
+class SoundManager {
+  constructor() { this.enabled=true; this.volume=0.5; this.theme='mechanical'; this.ctx=null; }
+  init() { if(this.ctx) return; this.ctx=new(window.AudioContext||window.webkitAudioContext)(); }
+  play(type='default') {
+    if(!this.enabled||!this.ctx) return;
+    const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.connect(g); g.connect(this.ctx.destination);
+    const now=this.ctx.currentTime;
+    const T={
+      mechanical:{default:{t:'square',f:800,e:400,d:0.04,v:0.15},space:{t:'square',f:300,e:150,d:0.08,v:0.2},backspace:{t:'square',f:500,e:200,d:0.05,v:0.1}},
+      soft:{default:{t:'sine',f:600,e:400,d:0.06,v:0.2},space:{t:'sine',f:300,e:200,d:0.1,v:0.2},backspace:{t:'sine',f:400,e:300,d:0.06,v:0.15}},
+      typewriter:{default:{t:'sawtooth',f:1200,e:600,d:0.03,v:0.1},space:{t:'sawtooth',f:400,e:200,d:0.08,v:0.2},backspace:{t:'sawtooth',f:800,e:400,d:0.04,v:0.1}},
+      beep:{default:{t:'sine',f:880,e:880,d:0.05,v:0.15},space:{t:'sine',f:440,e:440,d:0.08,v:0.2},backspace:{t:'sine',f:660,e:660,d:0.05,v:0.1}},
+    };
+    const s=(T[this.theme]||T.mechanical)[type]||T.mechanical.default;
+    o.type=s.t; o.frequency.setValueAtTime(s.f,now); o.frequency.exponentialRampToValueAtTime(s.e,now+s.d);
+    g.gain.setValueAtTime(this.volume*s.v,now); g.gain.exponentialRampToValueAtTime(0.001,now+s.d);
+    o.start(now); o.stop(now+s.d);
+  }
+}
+
+// ═══════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════
+class Store {
+  static save(r) {
+    const h=JSON.parse(localStorage.getItem('tf_h')||'[]');
+    h.unshift({...r,date:new Date().toISOString()});
+    if(h.length>100)h.pop();
+    localStorage.setItem('tf_h',JSON.stringify(h));
+    const pb=parseInt(localStorage.getItem('tf_pb')||'0');
+    if(r.wpm>pb) localStorage.setItem('tf_pb',r.wpm);
+    let xp=parseInt(localStorage.getItem('tf_xp')||'0'); xp+=r.xp; localStorage.setItem('tf_xp',xp);
+    let streak=parseInt(localStorage.getItem('tf_streak')||'0');
+    const lastDate=localStorage.getItem('tf_ld'), today=new Date().toDateString();
+    if(lastDate!==today){
+      const yd=new Date(Date.now()-86400000).toDateString();
+      streak=(lastDate===yd)?streak+1:1;
+      localStorage.setItem('tf_streak',streak); localStorage.setItem('tf_ld',today);
+    }
+    let dt=parseInt(localStorage.getItem('tf_dt')||'0');
+    const ldf=localStorage.getItem('tf_ldf');
+    if(ldf!==today){dt=1;localStorage.setItem('tf_ldf',today);}else{dt++;}
+    localStorage.setItem('tf_dt',dt);
+  }
+  static get() {
+    return {
+      pb:parseInt(localStorage.getItem('tf_pb')||'0'),
+      xp:parseInt(localStorage.getItem('tf_xp')||'0'),
+      streak:parseInt(localStorage.getItem('tf_streak')||'0'),
+      daily:parseInt(localStorage.getItem('tf_dt')||'0'),
+      history:JSON.parse(localStorage.getItem('tf_h')||'[]'),
+    };
+  }
+  static clear() {['tf_h','tf_pb','tf_xp','tf_streak','tf_ld','tf_dt','tf_ldf','tf_ku'].forEach(k=>localStorage.removeItem(k));}
+}
+
+// ═══════════════════════════════════════
+// ENGINE
+// ═══════════════════════════════════════
+class Engine {
+  constructor() {
+    this.s={mode:'words',timeLimit:30,timeLeft:30,active:false,done:false,text:'',input:'',idx:0,correct:0,wrong:0,errors:0,startTime:null,wpmH:[],rawH:[]};
+    this.timer=null; this.onUpdate=null; this.onFinish=null; this.stopOnError=false;
+  }
+  reset(mode,tl) {
+    if(mode!=null) this.s.mode=mode;
+    if(tl!=null) this.s.timeLimit=tl;
+    Object.assign(this.s,{timeLeft:this.s.timeLimit,active:false,done:false,input:'',idx:0,correct:0,wrong:0,errors:0,startTime:null,wpmH:[],rawH:[]});
+    if(this.timer) clearInterval(this.timer);
+    if(this.s.mode!=='custom') this.genText();
+    this.onUpdate&&this.onUpdate(this.s);
+  }
+  genText() {
+    const sh=a=>[...a].sort(()=>Math.random()-0.5);
+    if(this.s.mode==='words') this.s.text=sh(WORDS_LIST).slice(0,120).join(' ');
+    else if(this.s.mode==='sentences') this.s.text=sh(SENTENCES_LIST).slice(0,6).join(' ');
+    else if(this.s.mode==='paragraphs') this.s.text=sh(PARAGRAPH_LIST).slice(0,2).join(' ');
+    else if(this.s.mode==='numbers') this.s.text=Array.from({length:80},()=>Math.floor(Math.random()*9999)).join(' ');
+    else if(this.s.mode==='punctuation') this.s.text=sh([...WORDS_LIST,...PUNCTUATION_WORDS]).slice(0,100).join(' ');
+  }
+  start() {
+    if(this.s.active) return;
+    this.s.active=true; this.s.startTime=Date.now();
+    this.timer=setInterval(()=>{
+      this.s.timeLeft=Math.max(0,this.s.timeLeft-1);
+      const el=(Date.now()-this.s.startTime)/60000;
+      this.s.wpmH.push({t:this.s.timeLimit-this.s.timeLeft,v:Math.round((this.s.correct/5)/el)||0});
+      this.s.rawH.push({t:this.s.timeLimit-this.s.timeLeft,v:Math.round(((this.s.correct+this.s.wrong)/5)/el)||0});
+      if(this.s.timeLeft<=0) this.finish();
+      else this.onUpdate&&this.onUpdate(this.s);
+    },1000);
+  }
+  type(ch) {
+    if(this.s.done) return;
+    if(!this.s.active) this.start();
+    const tgt=this.s.text[this.s.idx]; if(!tgt) return;
+    const ku=JSON.parse(localStorage.getItem('tf_ku')||'{}');
+    ku[ch.toLowerCase()]=(ku[ch.toLowerCase()]||0)+1;
+    localStorage.setItem('tf_ku',JSON.stringify(ku));
+    if(ch===tgt){this.s.correct++;}else{this.s.wrong++;this.s.errors++;if(this.stopOnError)return;}
+    this.s.input+=ch; this.s.idx++;
+    if(this.s.idx>=this.s.text.length) this.finish();
+    else this.onUpdate&&this.onUpdate(this.s);
+  }
+  backspace(ctrl) {
+    if(this.s.done||this.s.idx===0) return;
+    if(ctrl){
+      let i=this.s.idx-1;
+      while(i>0&&this.s.text[i-1]!==' ')i--;
+      for(let j=i;j<this.s.idx;j++){
+        const c=this.s.input[j],t=this.s.text[j];
+        if(c===t)this.s.correct=Math.max(0,this.s.correct-1);
+        else this.s.wrong=Math.max(0,this.s.wrong-1);
       }
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    <link rel="stylesheet" href="style.css">
-  </head>
-  <body class="bg-[#0a0a0f] text-neutral-200 font-display overflow-x-hidden">
+      this.s.input=this.s.input.slice(0,i); this.s.idx=i;
+    } else {
+      const c=this.s.input[this.s.idx-1],t=this.s.text[this.s.idx-1];
+      if(c===t)this.s.correct=Math.max(0,this.s.correct-1);
+      else this.s.wrong=Math.max(0,this.s.wrong-1);
+      this.s.input=this.s.input.slice(0,-1); this.s.idx--;
+    }
+    this.onUpdate&&this.onUpdate(this.s);
+  }
+  finish() {
+    if(this.s.done) return;
+    this.s.active=false; this.s.done=true; clearInterval(this.timer);
+    const es=(Date.now()-this.s.startTime)/1000, em=es/60;
+    const wpm=Math.round((this.s.correct/5)/em)||0;
+    const raw=Math.round(((this.s.correct+this.s.wrong)/5)/em)||0;
+    const tot=this.s.correct+this.s.wrong;
+    const acc=tot>0?Math.round((this.s.correct/tot)*100):100;
+    const res={wpm,raw,cpm:Math.round(this.s.correct/em)||0,accuracy:acc,errors:this.s.errors,time:Math.round(es),chars:this.s.correct,xp:Math.round(wpm*(acc/100)*(es/10)),wpmH:this.s.wpmH,rawH:this.s.rawH};
+    Store.save(res); this.onFinish&&this.onFinish(res);
+  }
+}
 
-    <!-- Offline indicator -->
-    <div id="offline-banner" style="display:none;"
-      class="fixed top-0 left-0 right-0 z-[100] bg-yellow-500/90 text-black text-center text-xs font-bold py-1.5 backdrop-blur-sm">
-      ⚠️ You are offline — cached version running
-    </div>
+// ═══════════════════════════════════════
+// UI
+// ═══════════════════════════════════════
+class UI {
+  constructor(eng,snd){
+    this.eng=eng; this.snd=snd; this.focused=true; this.blind=false; this.smoothCaret=true;
+    this.init();
+  }
+  init(){
+    this.loadSettings(); this.renderKB(); this.bindEvents();
+    this.loadUserData();
+    this.eng.onUpdate=s=>this.render(s);
+    this.eng.onFinish=r=>this.showResults(r);
+    this.eng.reset();
+  }
+  loadSettings(){
+    const theme=localStorage.getItem('tf_theme')||'green';
+    applyTheme(theme);
+    document.querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('active-theme',b.dataset.theme===theme));
+    const fs=localStorage.getItem('tf_fs')||'21';
+    document.getElementById('typing-container').style.fontSize=fs+'px';
+    document.getElementById('font-size-slider').value=fs;
+    document.getElementById('font-size-value').textContent=fs+'px';
+  }
+  loadUserData(){
+    const s=Store.get();
+    document.getElementById('streak-count').textContent=s.streak;
+    document.getElementById('user-level').textContent='Lvl '+(Math.floor(Math.sqrt(s.xp/100))+1);
+    const d=Math.min(s.daily,5);
+    document.getElementById('daily-goal').textContent=d+'/5';
+    if(d>=5) document.getElementById('daily-goal').style.color='var(--accent)';
+    document.getElementById('pb-footer').textContent='PB: '+s.pb+' WPM';
+  }
+  renderKB(){
+    const kb=document.getElementById('visual-keyboard');
+    const ku=JSON.parse(localStorage.getItem('tf_ku')||'{}');
+    const mx=Math.max(...Object.values(ku),1);
+    const rows=[["q","w","e","r","t","y","u","i","o","p"],["a","s","d","f","g","h","j","k","l"],["z","x","c","v","b","n","m"],[" ","Backspace"]];
+    kb.innerHTML=rows.map(row=>`<div class="kb-row">${row.map(k=>{
+      const cls=k===' '?'key key-space':k==='Backspace'?'key key-back':'key';
+      const u=ku[k.toLowerCase()]||0, int=u/mx;
+      const st=int>0.05?`style="background:rgba(0,255,135,${int*0.2});color:rgba(0,255,135,${0.4+int*0.6})"`:''
+      return `<div class="${cls}" data-key="${k}" ${st}>${k===' '?'Space':k}</div>`;
+    }).join('')}</div>`).join('');
+  }
+  bindEvents(){
+    const $ = id => document.getElementById(id);
 
-    <div id="app" class="min-h-screen flex flex-col max-w-5xl mx-auto px-4">
+    // ── KEYBOARD INPUT (document-level, works with OTG) ──
+    document.addEventListener('keydown',e=>{
+      if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.tagName==='SELECT') return;
+      if(!this.focused) return;
+      this.snd.init();
+      if(e.key==='Escape'){this.eng.reset();return;}
+      if(e.key==='Tab'){e.preventDefault();return;}
+      if(e.key==='Backspace'){
+        e.preventDefault(); this.snd.play('backspace');
+        this.eng.backspace(e.ctrlKey||e.metaKey); this.hlKey('Backspace'); return;
+      }
+      if(e.key.length===1){
+        e.preventDefault();
+        this.snd.play(e.key===' '?'space':'default');
+        this.eng.type(e.key); this.hlKey(e.key);
+      }
+    });
 
-      <!-- Header -->
-      <header id="main-header" class="py-4 flex justify-between items-center transition-all duration-500">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#00ff87] to-[#00c6ff] flex items-center justify-center shadow-lg shadow-[#00ff87]/20">
-            <i data-lucide="keyboard" class="w-4 h-4 text-black"></i>
-          </div>
-          <span class="text-lg font-bold tracking-tight">Typing<span class="text-[#00ff87]">Flow</span></span>
-        </div>
-        <div class="flex items-center gap-3">
-          <!-- User stats -->
-          <div id="user-stats" class="flex items-center gap-3 text-sm font-medium">
-            <div class="flex items-center gap-1 text-yellow-400">
-              <i data-lucide="zap" class="w-4 h-4"></i>
-              <span id="streak-count">0</span>
-            </div>
-            <div class="flex items-center gap-1 text-[#00ff87]">
-              <i data-lucide="award" class="w-4 h-4"></i>
-              <span id="user-level">Lvl 1</span>
-            </div>
-            <div class="flex items-center gap-1 text-blue-400">
-              <i data-lucide="target" class="w-4 h-4"></i>
-              <span id="daily-goal">0/5</span>
-            </div>
-          </div>
-          <button id="history-btn" class="p-2 hover:bg-white/5 rounded-lg transition-colors" title="History">
-            <i data-lucide="bar-chart-2" class="w-5 h-5 text-neutral-400"></i>
-          </button>
-          <button id="settings-btn" class="p-2 hover:bg-white/5 rounded-lg transition-colors" title="Settings">
-            <i data-lucide="settings" class="w-5 h-5 text-neutral-400"></i>
-          </button>
-        </div>
-      </header>
+    // ── FOCUS ──
+    $('typing-container').addEventListener('click',()=>{this.focused=true;$('focus-overlay').classList.remove('show');});
+    $('focus-overlay').addEventListener('click',()=>{this.focused=true;$('focus-overlay').classList.remove('show');});
+    ['settings-btn','history-btn'].forEach(id=>$(id).addEventListener('mousedown',()=>this.focused=false));
+    $('settings-drawer').addEventListener('mousedown',()=>this.focused=false);
 
-      <!-- Mode & Time Config Bar -->
-      <div id="config-bar" class="flex flex-wrap items-center justify-center gap-2 py-3 transition-all duration-500">
-        <div class="flex items-center gap-1 bg-white/5 rounded-xl p-1 border border-white/10">
-          <button class="mode-btn active px-3 py-1.5 rounded-lg text-sm font-semibold" data-mode="words">words</button>
-          <button class="mode-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-neutral-500" data-mode="sentences">sentences</button>
-          <button class="mode-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-neutral-500" data-mode="paragraphs">paragraphs</button>
-          <button class="mode-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-neutral-500" data-mode="numbers">numbers</button>
-          <button class="mode-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-neutral-500" data-mode="punctuation">punct.</button>
-        </div>
-        <div class="flex items-center gap-1 bg-white/5 rounded-xl p-1 border border-white/10">
-          <button class="time-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-neutral-500" data-time="15">15s</button>
-          <button class="time-btn active px-3 py-1.5 rounded-lg text-sm font-semibold" data-time="30">30s</button>
-          <button class="time-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-neutral-500" data-time="60">60s</button>
-          <button class="time-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-neutral-500" data-time="120">120s</button>
-          <button class="time-btn px-3 py-1.5 rounded-lg text-sm font-semibold text-neutral-500" data-time="custom">∞</button>
-        </div>
-      </div>
+    // ── MODE ──
+    document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); this.eng.reset(b.dataset.mode); this.focused=true;
+    }));
 
-      <!-- Live Stats Bar -->
-      <div id="live-stats" class="flex justify-center gap-8 py-2 opacity-0 transition-opacity duration-300">
-        <div class="text-center">
-          <div class="text-xs text-neutral-500 uppercase tracking-widest mb-0.5">WPM</div>
-          <div id="live-wpm" class="text-3xl font-bold text-[#00ff87] tabular-nums">0</div>
-        </div>
-        <div class="text-center">
-          <div class="text-xs text-neutral-500 uppercase tracking-widest mb-0.5">RAW</div>
-          <div id="live-raw" class="text-3xl font-bold text-neutral-400 tabular-nums">0</div>
-        </div>
-        <div class="text-center relative">
-          <div class="text-xs text-neutral-500 uppercase tracking-widest mb-0.5">TIME</div>
-          <div class="relative w-12 h-12 mx-auto flex items-center justify-center">
-            <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 48 48">
-              <circle cx="24" cy="24" r="20" stroke="#1a1a2e" stroke-width="3" fill="transparent"/>
-              <circle id="timer-circle" cx="24" cy="24" r="20" stroke="#00ff87" stroke-width="3" fill="transparent"
-                stroke-dasharray="125.6" stroke-dashoffset="0" class="transition-all duration-1000"/>
-            </svg>
-            <span id="live-timer" class="text-lg font-bold tabular-nums relative z-10">30</span>
-          </div>
-        </div>
-        <div class="text-center">
-          <div class="text-xs text-neutral-500 uppercase tracking-widest mb-0.5">ACC</div>
-          <div id="live-accuracy" class="text-3xl font-bold text-white tabular-nums">100%</div>
-        </div>
-        <div class="text-center">
-          <div class="text-xs text-neutral-500 uppercase tracking-widest mb-0.5">ERR</div>
-          <div id="live-errors" class="text-3xl font-bold text-red-400 tabular-nums">0</div>
-        </div>
-      </div>
+    // ── TIME ──
+    document.querySelectorAll('.time-btn').forEach(b=>b.addEventListener('click',()=>{
+      if(b.dataset.time==='custom'){
+        const v=parseInt(prompt('Custom seconds:','45'));
+        if(!isNaN(v)&&v>0){
+          document.querySelectorAll('.time-btn').forEach(x=>x.classList.remove('active'));
+          b.classList.add('active'); b.textContent=v+'s';
+          this.eng.reset(null,v); this.focused=true;
+        }
+        return;
+      }
+      document.querySelectorAll('.time-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active'); this.eng.reset(null,parseInt(b.dataset.time)); this.focused=true;
+    }));
 
-      <!-- Main Typing Area -->
-      <main class="flex-1 flex flex-col items-center justify-center gap-6 py-4">
+    // ── SETTINGS ──
+    $('settings-btn').addEventListener('click',()=>$('settings-drawer').classList.add('open'));
+    $('close-settings-btn').addEventListener('click',()=>{$('settings-drawer').classList.remove('open');this.focused=true;});
+    $('sound-toggle').addEventListener('change',e=>{this.snd.enabled=e.target.checked;if(this.snd.enabled)this.snd.init();});
+    $('volume-slider').addEventListener('input',e=>{this.snd.volume=e.target.value/100;$('volume-value').textContent=e.target.value+'%';});
+    $('sound-theme').addEventListener('change',e=>this.snd.theme=e.target.value);
+    document.querySelectorAll('.theme-btn').forEach(b=>b.addEventListener('click',()=>{
+      document.querySelectorAll('.theme-btn').forEach(x=>x.classList.remove('active-theme'));
+      b.classList.add('active-theme'); applyTheme(b.dataset.theme); this.renderKB();
+    }));
+    $('font-size-slider').addEventListener('input',e=>{
+      $('typing-container').style.fontSize=e.target.value+'px';
+      $('font-size-value').textContent=e.target.value+'px';
+      localStorage.setItem('tf_fs',e.target.value);
+    });
+    $('stop-on-error-toggle').addEventListener('change',e=>this.eng.stopOnError=e.target.checked);
+    $('blind-mode-toggle').addEventListener('change',e=>{this.blind=e.target.checked;this.render(this.eng.s);});
+    $('zen-mode-toggle').addEventListener('change',e=>{
+      ['main-header','config-bar','visual-keyboard','main-footer'].forEach(id=>{
+        const el=$(id); if(!el)return;
+        el.style.opacity=e.target.checked?'0':''; el.style.pointerEvents=e.target.checked?'none':'';
+      });
+    });
+    $('show-keyboard-toggle').addEventListener('change',e=>$('visual-keyboard').style.display=e.target.checked?'':'none');
+    $('apply-custom-text').addEventListener('click',()=>{
+      const t=$('custom-text-input').value.trim();
+      if(t){this.eng.s.mode='custom';this.eng.s.text=t;this.eng.reset('custom');$('settings-drawer').classList.remove('open');this.focused=true;}
+    });
+    $('reset-stats-btn').addEventListener('click',()=>{if(confirm('Reset all stats?')){Store.clear();this.loadUserData();this.renderKB();}});
 
-        <!-- Typing text display - monkeytype style -->
-        <div class="relative w-full">
-          <div id="typing-container"
-            class="font-mono text-xl sm:text-2xl leading-loose break-words select-none cursor-text"
-            style="word-spacing:0.15em; height:168px; overflow:hidden; position:relative;"
-            tabindex="0">
-          </div>
+    // ── RESULTS ──
+    $('restart-btn').addEventListener('click',()=>{$('results-modal').classList.add('hidden');$('results-modal').classList.remove('show');this.eng.reset();this.focused=true;});
+    $('close-results-btn').addEventListener('click',()=>{$('results-modal').classList.add('hidden');$('results-modal').classList.remove('show');this.focused=true;});
+    $('share-btn').addEventListener('click',()=>{
+      const text=`TypingFlow: ${$('result-wpm').textContent} WPM | ${$('result-accuracy').textContent} accuracy 🚀`;
+      navigator.clipboard.writeText(text).then(()=>{$('share-btn').textContent='✅';setTimeout(()=>{$('share-btn').innerHTML='<svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';},2000);});
+    });
 
-          <!-- Focus Overlay -->
-          <div id="focus-overlay"
-            class="absolute inset-0 flex items-center justify-center bg-[#0a0a0f]/80 backdrop-blur-sm rounded-xl opacity-0 pointer-events-none transition-opacity duration-300 z-10">
-            <div class="flex flex-col items-center gap-2 text-neutral-400">
-              <i data-lucide="mouse-pointer-click" class="w-6 h-6 animate-bounce text-[#00ff87]"></i>
-              <span class="text-sm font-medium">Tap to focus</span>
-            </div>
-          </div>
-        </div>
+    // ── HISTORY ──
+    $('history-btn').addEventListener('click',()=>{this.renderHistory();$('history-modal').classList.remove('hidden');setTimeout(()=>$('history-modal').classList.add('show'),10);});
+    $('close-history-btn').addEventListener('click',()=>{$('history-modal').classList.remove('show');setTimeout(()=>$('history-modal').classList.add('hidden'),300);});
+    $('clear-history-btn').addEventListener('click',()=>{if(confirm('Clear history?')){localStorage.removeItem('tf_h');this.renderHistory();}});
+  }
 
-        <!-- Progress bar -->
-        <div class="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-          <div id="progress-bar" class="h-full w-0 rounded-full transition-all duration-100"
-            style="background: linear-gradient(90deg, #00ff87, #00c6ff); box-shadow: 0 0 10px #00ff8766;"></div>
-        </div>
+  hlKey(key){
+    const k=key===' '?' ':key.toLowerCase();
+    const el=document.querySelector(`.key[data-key="${k}"]`)||document.querySelector(`.key[data-key="${key}"]`);
+    if(el){el.classList.add('active');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('active'),120);}
+  }
 
-        <!-- Shortcuts -->
-        <div class="flex items-center gap-4 text-xs text-neutral-600">
-          <span><kbd class="px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-neutral-400">Esc</kbd> restart</span>
-          <span><kbd class="px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-neutral-400">Tab</kbd> focus</span>
-          <span><kbd class="px-1.5 py-0.5 bg-white/5 border border-white/10 rounded text-neutral-400">Ctrl+Z</kbd> undo word</span>
-        </div>
+  render(s){
+    const tc=document.getElementById('typing-container');
+    tc.innerHTML=s.text.split('').map((c,i)=>{
+      let cls='char-pending';
+      if(!this.blind&&i<s.idx) cls=s.input[i]===c?'char-correct':'char-wrong';
+      if(i===s.idx) cls='caret-char'+(this.blind?' char-pending':'');
+      return `<span class="${cls}">${c===' '?'&nbsp;':c}</span>`;
+    }).join('');
 
-        <!-- Visual Keyboard (desktop) -->
-        <div id="visual-keyboard" class="hidden lg:flex flex-col gap-1.5 p-4 bg-white/3 rounded-2xl border border-white/5 w-full max-w-2xl">
-        </div>
+    // Scroll caret into view
+    const caret=tc.querySelector('.caret-char');
+    if(caret){
+      const lh=caret.offsetHeight||38;
+      tc.scrollTop=Math.max(0,caret.offsetTop-lh);
+    }
 
-      </main>
+    // Live stats visibility
+    const ls=document.getElementById('live-stats');
+    if(s.active){
+      ls.style.opacity='1';
+      const el=(Date.now()-s.startTime)/60000;
+      const wpm=Math.round((s.correct/5)/el)||0;
+      const raw=Math.round(((s.correct+s.wrong)/5)/el)||0;
+      const tot=s.correct+s.wrong;
+      const acc=tot>0?Math.round((s.correct/tot)*100):100;
+      document.getElementById('live-wpm').textContent=wpm;
+      document.getElementById('live-raw').textContent=raw;
+      document.getElementById('live-accuracy').textContent=acc+'%';
+      document.getElementById('live-errors').textContent=s.errors;
+      document.getElementById('live-timer').textContent=s.timeLeft;
+      const off=125.6-(s.timeLeft/s.timeLimit)*125.6;
+      document.getElementById('timer-circle').style.strokeDashoffset=off;
+      document.getElementById('progress-bar').style.width=Math.min(s.idx/s.text.length*100,100)+'%';
+    } else if(!s.done){
+      ls.style.opacity='0';
+      document.getElementById('progress-bar').style.width='0%';
+      document.getElementById('timer-circle').style.strokeDashoffset='0';
+      document.getElementById('live-timer').textContent=s.timeLeft;
+    }
+  }
 
-      <footer id="main-footer" class="py-4 text-center text-neutral-700 text-xs border-t border-white/5 transition-all duration-500">
-        TypingFlow v2 · Built for speed · <span id="pb-footer" class="text-[#00ff87]">PB: 0 WPM</span>
-      </footer>
-    </div>
+  showResults(r){
+    const s=Store.get(), isPB=r.wpm>=s.pb;
+    ['wpm','raw','accuracy','errors','cpm','chars','time','xp'].forEach(k=>{
+      const el=document.getElementById('result-'+k);
+      if(el) el.textContent=k==='accuracy'?r[k]+'%':k==='time'?r[k]+'s':k==='xp'?'+'+r[k]:r[k];
+    });
+    document.getElementById('result-pb').textContent=s.pb+' WPM';
+    document.getElementById('result-date').textContent=new Date().toLocaleString();
+    const m=document.getElementById('results-modal');
+    m.classList.remove('hidden'); setTimeout(()=>m.classList.add('show'),10);
+    this.renderChart(r.wpmH,r.rawH);
+    this.renderLeaderboard();
+    this.loadUserData(); this.renderKB();
+    if(isPB){
+      document.getElementById('result-pb').classList.add('new-pb');
+      setTimeout(()=>document.getElementById('result-pb').classList.remove('new-pb'),4000);
+    }
+    if(r.wpm>30&&typeof confetti!=='undefined'){
+      confetti({particleCount:r.wpm>80?250:100,spread:80,origin:{y:0.6},colors:[getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),'#fff','#00c6ff']});
+    }
+  }
 
-    <!-- ===== RESULTS MODAL ===== -->
-    <div id="results-modal"
-      class="fixed inset-0 bg-black/80 backdrop-blur-xl z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-500">
-      <div class="w-full max-w-2xl bg-[#0f0f1a] border border-white/10 rounded-3xl shadow-2xl overflow-hidden">
+  renderLeaderboard(){
+    const {history}=Store.get();
+    const top=[...history].sort((a,b)=>b.wpm-a.wpm).slice(0,5);
+    document.getElementById('leaderboard').innerHTML=top.length===0
+      ?'<p style="color:var(--text3);font-size:13px">No history yet.</p>'
+      :top.map((r,i)=>`<div class="lb-item"><span class="lb-rank">#${i+1}</span><span class="lb-wpm">${r.wpm}</span><span style="font-size:11px;color:var(--text2)">WPM</span><span class="lb-meta">${r.accuracy}% · ${r.raw} raw · ${new Date(r.date).toLocaleDateString()}</span></div>`).join('');
+  }
 
-        <!-- Top stats -->
-        <div class="p-6 border-b border-white/5">
-          <div class="flex justify-between items-start mb-6">
-            <div>
-              <h2 class="text-2xl font-bold">Test Complete</h2>
-              <p class="text-neutral-500 text-sm" id="result-date"></p>
-            </div>
-            <div class="flex gap-2">
-              <button id="share-btn" class="p-2 hover:bg-white/5 rounded-lg transition-colors text-neutral-400" title="Copy result">
-                <i data-lucide="share-2" class="w-5 h-5"></i>
-              </button>
-              <button id="tweet-btn" class="p-2 hover:bg-white/5 rounded-lg transition-colors text-sky-400" title="Tweet">
-                <i data-lucide="twitter" class="w-5 h-5"></i>
-              </button>
-            </div>
-          </div>
+  renderHistory(){
+    const {history}=Store.get();
+    document.getElementById('history-list').innerHTML=history.length===0
+      ?'<p style="color:var(--text3);font-size:13px;text-align:center;padding:20px">No history yet.</p>'
+      :history.slice(0,50).map(r=>`<div class="hist-item"><div><span class="hist-wpm">${r.wpm} WPM</span> <span class="hist-meta">${r.accuracy}% · ${r.raw} raw</span></div><span class="hist-date">${new Date(r.date).toLocaleDateString()}</span></div>`).join('');
+  }
 
-          <!-- Main numbers -->
-          <div class="grid grid-cols-4 gap-4 mb-4">
-            <div>
-              <div class="text-xs text-neutral-500 uppercase tracking-widest mb-1">WPM</div>
-              <div id="result-wpm" class="text-5xl font-bold text-[#00ff87] tabular-nums">0</div>
-            </div>
-            <div>
-              <div class="text-xs text-neutral-500 uppercase tracking-widest mb-1">RAW</div>
-              <div id="result-raw" class="text-5xl font-bold text-neutral-400 tabular-nums">0</div>
-            </div>
-            <div>
-              <div class="text-xs text-neutral-500 uppercase tracking-widest mb-1">ACC</div>
-              <div id="result-accuracy" class="text-5xl font-bold text-white tabular-nums">0%</div>
-            </div>
-            <div>
-              <div class="text-xs text-neutral-500 uppercase tracking-widest mb-1">ERR</div>
-              <div id="result-errors" class="text-5xl font-bold text-red-400 tabular-nums">0</div>
-            </div>
-          </div>
+  renderChart(wpmD,rawD){
+    const cont=document.getElementById('wpm-chart-container');
+    const W=cont.clientWidth||360, H=110;
+    const m={t:8,r:8,b:24,l:32};
+    const w=W-m.l-m.r, h=H-m.t-m.b;
+    const svg=document.getElementById('wpm-chart');
+    svg.setAttribute('width',W); svg.setAttribute('height',H); svg.innerHTML='';
+    if(!wpmD||wpmD.length<2) return;
 
-          <!-- Secondary stats -->
-          <div class="flex flex-wrap gap-4 text-sm text-neutral-500">
-            <span>CPM: <span id="result-cpm" class="text-neutral-300 font-semibold">0</span></span>
-            <span>Chars: <span id="result-chars" class="text-neutral-300 font-semibold">0</span></span>
-            <span>Time: <span id="result-time" class="text-neutral-300 font-semibold">0s</span></span>
-            <span>XP: <span id="result-xp" class="text-yellow-400 font-semibold">+0</span></span>
-            <span>PB: <span id="result-pb" class="text-[#00ff87] font-semibold">0 WPM</span></span>
-          </div>
-        </div>
+    const maxT=Math.max(...wpmD.map(d=>d.t),1);
+    const maxV=Math.max(...[...wpmD,...rawD].map(d=>d.v))*1.2||100;
+    const px=(t)=>m.l+t/maxT*w;
+    const py=(v)=>m.t+h-(v/maxV*h);
 
-        <!-- WPM Chart -->
-        <div class="p-6 border-b border-white/5">
-          <div class="text-xs text-neutral-500 uppercase tracking-widest mb-3">WPM over time</div>
-          <div id="wpm-chart-container" class="w-full h-32">
-            <svg id="wpm-chart" class="w-full h-full"></svg>
-          </div>
-        </div>
+    const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#00ff87';
 
-        <!-- Leaderboard -->
-        <div class="p-6 border-b border-white/5">
-          <div class="text-xs text-neutral-500 uppercase tracking-widest mb-3">Personal Best — Top 5</div>
-          <div id="leaderboard" class="space-y-2"></div>
-        </div>
+    // Area
+    const apts=wpmD.map(d=>`${px(d.t)},${py(d.v)}`).join(' L');
+    const apath=`M${px(wpmD[0].t)},${py(wpmD[0].v)} L${apts} L${px(wpmD[wpmD.length-1].t)},${m.t+h} L${px(wpmD[0].t)},${m.t+h} Z`;
+    svg.innerHTML+=`<path d="${apath}" fill="${accent}" opacity="0.1"/>`;
 
-        <!-- Actions -->
-        <div class="p-6 flex gap-3">
-          <button id="restart-btn"
-            class="flex-1 py-3 bg-[#00ff87] hover:bg-[#00e07a] text-black font-bold rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg shadow-[#00ff87]/20">
-            <i data-lucide="refresh-cw" class="w-5 h-5"></i> Try Again
-          </button>
-          <button id="close-results-btn"
-            class="px-6 py-3 bg-white/5 hover:bg-white/10 text-neutral-300 font-semibold rounded-xl transition-all border border-white/10">
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+    // Raw line
+    const rpts=rawD.map(d=>`${px(d.t)},${py(d.v)}`).join(' L');
+    svg.innerHTML+=`<polyline points="${rawD.map(d=>`${px(d.t)},${py(d.v)}`).join(' ')}" fill="none" stroke="#444" stroke-width="1.5" stroke-dasharray="4 3"/>`;
 
-    <!-- ===== HISTORY MODAL ===== -->
-    <div id="history-modal"
-      class="fixed inset-0 bg-black/80 backdrop-blur-xl z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-500">
-      <div class="w-full max-w-lg bg-[#0f0f1a] border border-white/10 rounded-3xl shadow-2xl overflow-hidden">
-        <div class="p-6 border-b border-white/5 flex justify-between items-center">
-          <h2 class="text-xl font-bold">Session History</h2>
-          <button id="close-history-btn" class="p-2 hover:bg-white/5 rounded-lg">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
-        <div class="p-6 max-h-[60vh] overflow-y-auto">
-          <div id="history-list" class="space-y-2"></div>
-        </div>
-        <div class="p-4 border-t border-white/5 flex justify-end">
-          <button id="clear-history-btn" class="px-4 py-2 text-sm text-red-400 hover:bg-red-400/10 rounded-lg transition-colors">
-            Clear History
-          </button>
-        </div>
-      </div>
-    </div>
+    // WPM line
+    svg.innerHTML+=`<polyline points="${wpmD.map(d=>`${px(d.t)},${py(d.v)}`).join(' ')}" fill="none" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round"/>`;
 
-    <!-- ===== SETTINGS DRAWER ===== -->
-    <div id="settings-drawer"
-      class="fixed inset-y-0 right-0 w-full max-w-sm bg-[#0f0f1a] border-l border-white/10 z-50 translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
-      <div class="p-6 border-b border-white/5 flex justify-between items-center">
-        <h2 class="text-xl font-bold">Settings</h2>
-        <button id="close-settings-btn" class="p-2 hover:bg-white/5 rounded-full">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <div class="flex-1 overflow-y-auto p-6 space-y-8">
+    // X axis labels
+    for(let i=0;i<=4;i++){
+      const t=maxT*i/4, x2=px(t);
+      svg.innerHTML+=`<text x="${x2}" y="${H-4}" font-size="9" fill="#444" text-anchor="middle">${Math.round(t)}s</text>`;
+    }
+    // Y axis labels
+    for(let i=0;i<=3;i++){
+      const v=maxV/1.2*i/3, y2=py(v);
+      svg.innerHTML+=`<text x="${m.l-4}" y="${y2+3}" font-size="9" fill="#444" text-anchor="end">${Math.round(v)}</text>`;
+    }
+  }
+}
 
-        <!-- Sound -->
-        <section class="space-y-4">
-          <h3 class="text-xs uppercase tracking-widest text-neutral-500 font-bold">Sound</h3>
-          <div class="flex items-center justify-between">
-            <span class="text-sm">Typing Sounds</span>
-            <label class="toggle-switch">
-              <input type="checkbox" id="sound-toggle" checked>
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div class="space-y-2">
-            <div class="flex justify-between text-xs text-neutral-500">
-              <span>Volume</span><span id="volume-value">50%</span>
-            </div>
-            <input type="range" id="volume-slider" min="0" max="100" value="50" class="range-input w-full">
-          </div>
-          <div class="space-y-2">
-            <label class="text-sm block">Sound Theme</label>
-            <select id="sound-theme" class="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm">
-              <option value="mechanical">Mechanical</option>
-              <option value="soft">Soft</option>
-              <option value="typewriter">Typewriter</option>
-              <option value="beep">Beep</option>
-            </select>
-          </div>
-        </section>
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  const snd=new SoundManager();
+  const eng=new Engine();
+  new UI(eng,snd);
 
-        <!-- Appearance -->
-        <section class="space-y-4">
-          <h3 class="text-xs uppercase tracking-widest text-neutral-500 font-bold">Appearance</h3>
-          <div>
-            <label class="text-sm block mb-2">Color Theme</label>
-            <div class="grid grid-cols-4 gap-2">
-              <button class="theme-btn h-8 rounded-lg border-2 border-transparent active-theme" data-theme="green" style="background:#00ff87" title="Green"></button>
-              <button class="theme-btn h-8 rounded-lg border-2 border-transparent" data-theme="blue" style="background:#00c6ff" title="Blue"></button>
-              <button class="theme-btn h-8 rounded-lg border-2 border-transparent" data-theme="purple" style="background:#a855f7" title="Purple"></button>
-              <button class="theme-btn h-8 rounded-lg border-2 border-transparent" data-theme="orange" style="background:#f97316" title="Orange"></button>
-              <button class="theme-btn h-8 rounded-lg border-2 border-transparent" data-theme="pink" style="background:#ec4899" title="Pink"></button>
-              <button class="theme-btn h-8 rounded-lg border-2 border-transparent" data-theme="yellow" style="background:#eab308" title="Yellow"></button>
-              <button class="theme-btn h-8 rounded-lg border-2 border-transparent" data-theme="red" style="background:#ef4444" title="Red"></button>
-              <button class="theme-btn h-8 rounded-lg border-2 border-transparent" data-theme="white" style="background:#f5f5f5" title="White"></button>
-            </div>
-          </div>
-          <div>
-            <label class="text-sm block mb-2">Font Size</label>
-            <div class="flex justify-between text-xs text-neutral-500 mb-1">
-              <span>Size</span><span id="font-size-value">21px</span>
-            </div>
-            <input type="range" id="font-size-slider" min="14" max="36" value="21" class="range-input w-full">
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm">Smooth Caret</span>
-            <label class="toggle-switch">
-              <input type="checkbox" id="smooth-caret-toggle" checked>
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-        </section>
+  // Offline detection
+  const banner=document.getElementById('offline-banner');
+  const upd=()=>banner.style.display=navigator.onLine?'none':'block';
+  window.addEventListener('online',upd); window.addEventListener('offline',upd); upd();
 
-        <!-- Behavior -->
-        <section class="space-y-4">
-          <h3 class="text-xs uppercase tracking-widest text-neutral-500 font-bold">Behavior</h3>
-          <div class="flex items-center justify-between">
-            <span class="text-sm">Stop on Error</span>
-            <label class="toggle-switch">
-              <input type="checkbox" id="stop-on-error-toggle">
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm">Blind Mode</span>
-            <label class="toggle-switch">
-              <input type="checkbox" id="blind-mode-toggle">
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm">Zen Mode</span>
-            <label class="toggle-switch">
-              <input type="checkbox" id="zen-mode-toggle">
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm">Show Keyboard</span>
-            <label class="toggle-switch">
-              <input type="checkbox" id="show-keyboard-toggle" checked>
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-        </section>
+  // Service Worker
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').then(r=>r.update()).catch(()=>{});
+  }
 
-        <!-- Custom Text -->
-        <section class="space-y-3">
-          <h3 class="text-xs uppercase tracking-widest text-neutral-500 font-bold">Custom Text</h3>
-          <textarea id="custom-text-input"
-            class="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm h-24 resize-none focus:outline-none focus:border-[#00ff87]/50"
-            placeholder="Paste your own text here..."></textarea>
-          <button id="apply-custom-text"
-            class="w-full py-2 bg-[#00ff87]/10 hover:bg-[#00ff87]/20 text-[#00ff87] text-sm font-semibold rounded-xl transition-colors border border-[#00ff87]/20">
-            Apply Custom Text
-          </button>
-        </section>
-
-        <!-- Stats Reset -->
-        <section class="space-y-3">
-          <h3 class="text-xs uppercase tracking-widest text-neutral-500 font-bold">Data</h3>
-          <button id="reset-stats-btn"
-            class="w-full py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm font-semibold rounded-xl transition-colors border border-red-500/20">
-            Reset All Stats
-          </button>
-        </section>
-      </div>
-    </div>
-
-    <script src="script.js"></script>
-  </body>
+  // Prevent leave during test
+  window.addEventListener('beforeunload',e=>{if(eng.s.active){e.preventDefault();e.returnValue='';}});
+});
+</script>
+</body>
 </html>
