@@ -830,12 +830,25 @@ window.addEventListener('DOMContentLoaded', () => {
   const engine = new TypingEngine();
   const ui = new UIController(engine, sound);
 
-  // Service Worker
+  // Service Worker registration
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js')
-      .then(() => console.log('✅ Offline ready'))
-      .catch(e => console.warn('SW:', e));
+      .then(reg => {
+        console.log('✅ SW registered, scope:', reg.scope);
+        // Force update check
+        reg.update();
+      })
+      .catch(e => console.warn('SW error:', e));
   }
+
+  // Offline / Online detection
+  const banner = document.getElementById('offline-banner');
+  function updateOnlineStatus() {
+    if (banner) banner.style.display = navigator.onLine ? 'none' : 'block';
+  }
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  updateOnlineStatus();
 
   // Prevent accidental page leave during test
   window.addEventListener('beforeunload', e => {
